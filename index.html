@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viselkedési pénzügyek – Interaktív modul</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.09);
+    --border-mid: rgba(0,0,0,0.15);
+    --text: #1A1A1A;
+    --text-muted: #6B6B6B;
+    --text-hint: #9A9A9A;
+    --green: #0F6E56;
+    --green-bg: #E1F5EE;
+    --green-border: #5DCAA5;
+    --red: #791F1F;
+    --red-bg: #FCEBEB;
+    --red-border: #F09595;
+    --accent: #1A1A1A;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 2.5rem;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-hint);
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .tab-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 7px 16px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-mid);
+    border-radius: 99px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover { background: var(--surface); color: var(--text); }
+  .tab-btn.active { background: var(--text); color: #fff; border-color: transparent; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+
+  /* QUIZ */
+  .quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .quiz-counter {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .progress-wrap {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-fill {
+    height: 3px;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .scenario {
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    text-align: left;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.5;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text);
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .choice-btn:hover:not(:disabled) { background: #EFEDE8; border-color: var(--border-mid); }
+  .choice-btn.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+  .choice-btn.wrong { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+  .choice-btn.reveal { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+  .choice-btn:disabled { cursor: default; }
+
+  .feedback {
+    margin-top: 1.25rem;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    line-height: 1.65;
+    display: none;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .feedback.bad { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  .next-btn {
+    margin-top: 1.25rem;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    display: none;
+    transition: background 0.12s;
+  }
+
+  .next-btn.show { display: inline-block; }
+  .next-btn:hover { background: var(--bg); }
+
+  /* RESULT */
+  .result-screen {
+    display: none;
+    text-align: center;
+    padding: 2.5rem 1rem;
+  }
+
+  .result-screen.show { display: block; }
+  .quiz-screen.hide { display: none; }
+
+  .big-score {
+    font-family: 'DM Serif Display', serif;
+    font-size: 64px;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .result-msg {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 1.75rem;
+  }
+
+  .restart-btn {
+    padding: 9px 20px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .restart-btn:hover { background: var(--bg); }
+
+  /* TORZÍTÁS */
+  .torzitas-intro {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 1.25rem;
+  }
+
+  .torzitas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 10px;
+  }
+
+  .torzitas-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .torzitas-card:hover { border-color: var(--border-mid); }
+
+  .torzitas-card.active {
+    border-color: var(--green-border);
+    background: var(--green-bg);
+  }
+
+  .torzitas-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .torzitas-card.active .torzitas-name { color: var(--green); }
+
+  .torzitas-detail {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.55;
+    display: none;
+  }
+
+  .torzitas-card.active .torzitas-detail { display: block; color: var(--green); }
+
+  /* ÖNVIZSGÁLAT */
+  .onv-intro {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+
+  .meter-row {
+    margin-bottom: 1.25rem;
+  }
+
+  .meter-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .meter-val {
+    font-size: 13px;
+    color: var(--text-muted);
+    min-width: 32px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border-mid);
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    border: 2px solid var(--surface);
+  }
+
+  .meter-result {
+    margin-top: 1.5rem;
+    padding: 14px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  .meter-result strong { color: var(--text); }
+
+  @media (max-width: 500px) {
+    h1 { font-size: 22px; }
+    .big-score { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">Pénzügyi tudatosság</div>
+    <h1>Viselkedési pénzügyek</h1>
+    <p class="subtitle">Interaktív gyakorlatok a pszichológiai csapdák felismeréséhez</p>
+  </header>
+
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="switchTab('quiz', this)">Döntési kvíz</button>
+    <button class="tab-btn" onclick="switchTab('torzitas', this)">Torzítástérkép</button>
+    <button class="tab-btn" onclick="switchTab('onvizsgalat', this)">Önvizsgálat</button>
+  </div>
+
+  <!-- KVÍZ -->
+  <div class="tab-content active" id="tab-quiz">
+    <div id="quizScreen">
+      <div class="quiz-meta">
+        <span class="quiz-counter" id="scoreLabel">1 / 5. kérdés</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" id="progressBar" style="width:20%"></div></div>
+      <div class="card">
+        <div class="scenario" id="scenarioText"></div>
+        <div class="choices" id="choicesContainer"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Következő →</button>
+      </div>
+    </div>
+    <div class="result-screen" id="resultScreen">
+      <div class="big-score" id="scoreNum"></div>
+      <div class="result-msg" id="resultMsg"></div>
+      <button class="restart-btn" onclick="restartQuiz()">Újra megpróbálom</button>
+    </div>
+  </div>
+
+  <!-- TORZÍTÁSTÉRKÉP -->
+  <div class="tab-content" id="tab-torzitas">
+    <p class="torzitas-intro">Kattints bármelyik torzításra, hogy lásd, hogyan jelenik meg a mindennapokban.</p>
+    <div class="torzitas-grid" id="torzitasGrid"></div>
+  </div>
+
+  <!-- ÖNVIZSGÁLAT -->
+  <div class="tab-content" id="tab-onvizsgalat">
+    <p class="onv-intro">Gondolj vissza egy pénzügyi döntésre. Húzd el a csúszkákat, hogy meglásd, melyik torzítás hatott rád a legerősebben.</p>
+    <div class="card">
+      <div class="meter-row">
+        <div class="meter-label-row">Mennyire érezted, hogy „lemaradsz"? <span class="meter-val" id="fomo-val">5 / 10</span></div>
+        <input type="range" min="0" max="10" value="5" step="1" id="fomo-slider" oninput="updateMeters()">
+      </div>
+      <div class="meter-row">
+        <div class="meter-label-row">Mennyire féltél a veszteségtől? <span class="meter-val" id="loss-val">5 / 10</span></div>
+        <input type="range" min="0" max="10" value="5" step="1" id="loss-slider" oninput="updateMeters()">
+      </div>
+      <div class="meter-row">
+        <div class="meter-label-row">Mennyire voltál magabiztos a döntésedben? <span class="meter-val" id="conf-val">5 / 10</span></div>
+        <input type="range" min="0" max="10" value="5" step="1" id="conf-slider" oninput="updateMeters()">
+      </div>
+      <div class="meter-row">
+        <div class="meter-label-row">Mennyire sürgetett valami vagy valaki? <span class="meter-val" id="urg-val">5 / 10</span></div>
+        <input type="range" min="0" max="10" value="5" step="1" id="urg-slider" oninput="updateMeters()">
+      </div>
+      <div class="meter-result" id="meterResult">Húzd el a csúszkákat az értékeléshez.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    text: "Barátod lelkesen meséli, hogy az elmúlt 2 hónapban 40%-ot nyert egy ismeretlen kriptovalután. Mit teszel?",
+    choices: ["Azonnal befektetek, nehogy lemaradsz", "Megkérdezem, miből gondolja, hogy ez tartható", "Nem fektetem be a pénzemet impulzusvásárlásból", "Utánanézek, de csak akkor fektetek be, ha hosszabb előzményt látok"],
+    correct: [1, 2, 3],
+    good: "Helyes gondolkodás! A FOMO-ra nem kell azonnal reagálni. A 2 hónapos nyereség kevés adat — a veszteségek ugyanígy néznek ki visszafelé.",
+    bad: "Ez a FOMO klasszikus csapdája. A legtöbben pont a csúcs közelében szállnak be — és a visszaesést ők szenvedik el a legjobban."
+  },
+  {
+    text: "Egy befektetési platform garantált havi 8%-os hozamot ígér. Mit gondolsz?",
+    choices: ["Ez fantasztikus lehetőség, gyorsan befektetek", "Azonnal gyanakodnom kell, ez piramisjáték-jel lehet", "Csak kis összeggel próbálom ki", "Megkérdezem, hogyan termel ekkora hozamot a rendszer"],
+    correct: [1, 3],
+    good: "Pontosan! A garantált hozam a pénzügyekben vöröszászló. A kérdés az, hogy honnan jön a hozam — ha ezt nem tudják elmagyarázni, menj el.",
+    bad: "Veszélyes terep. A garantált, magas hozam szinte mindig átverés jele — a befektetési kockázat valós, és nem ígérhető el előre."
+  },
+  {
+    text: "Megvettél egy részvényt 5 000 Ft-ért, most 3 500 Ft-on áll. Mit teszel?",
+    choices: ["Eladom, mielőtt tovább esik", "Megvizsgálom, miért esett, és az alapján döntök", "Várok, amíg visszamegy 5 000-re, akkor eladom", "Veszek belőle még, ha az elemzés ezt indokolja"],
+    correct: [1, 3],
+    good: "Okos hozzáállás. Az eladási döntést a jelenlegi helyzet és a jövőre vonatkozó elemzés alapozza meg — nem az, hogy mennyit fizettél annak idején.",
+    bad: "A „visszamegy 5 000-re" gondolat a horgonyozás és a veszteségkerülés kombinációja. A részvény nem tudja, mennyit fizettél érte."
+  },
+  {
+    text: "A piacon pánik van, minden esik. Barátaid és az újságok azt üvöltik: „Adj el mindent!" Mit csinálsz?",
+    choices: ["Eladom az összes befektetésemet rögtön", "Megvizsgálom, változott-e valami az eredeti befektetési indokaim mögött", "Kivárni és nem tenni semmit is lehet tudatos döntés", "Inkább veszek, ha az árak indokolatlanul estek"],
+    correct: [1, 2, 3],
+    good: "Helyes! A pánik rossz tanácsadó. Az eladás akkor indokolt, ha megváltoztak az alapok — nem azért, mert mindenki fél.",
+    bad: "A pánikból való eladás a veszteségkerülés és a FOMO fordítottja egyszerre. Pont akkor adsz el, amikor sokan a legjobb vételárakat látják."
+  },
+  {
+    text: "Melyik állítás igaz a piramisjátékokról?",
+    choices: ["Csak az ostoba emberek dőlnek be nekik", "Jellemzően megbízható közösségeken belül terjednek, épp ezért nehéz nemet mondani", "Ha az első befektetők valóban kapnak hozamot, akkor a rendszer működik", "Felismerhetők az irreális hozamígéretről és a toborzási nyomásról"],
+    correct: [1, 3],
+    good: "Pontosan. A piramisjáték épp azért veszélyes, mert megbízható emberek ajánlják — és az első hozamok valódiak. Ez adja az illúziót.",
+    bad: "A piramisjátékoknak nem az esendőség az oka — hanem a bizalom kihasználása. Az első hozamok valódiak, ettől is olyan nehéz felismerni."
+  }
+];
+
+const torzitasok = [
+  { name: "Veszteségkerülés", detail: "Kétszer akkora fájdalom elveszíteni 10 000 Ft-ot, mint öröm megnyerni. Ezért nem fektetünk be, holott az infláció így is \"eszik\" belőlünk." },
+  { name: "FOMO", detail: "Látod, hogy a barátod megduplázta a pénzét kriptóban — te is beugrasz, pont a csúcs közelében. A veszteségeket senki sem posztolgatja." },
+  { name: "Túlzott önbizalom", detail: "„Én majd kiszúrom a jó részvényt." Az amatőr befektetők többsége alulteljesíti a passzív indexalapokat — minél többet kereskednek, annál rosszabb az eredmény." },
+  { name: "„Biztos tipp" csapdája", detail: "Minél hangosabb és magabiztosabb egy ajánlat, annál óvatosabban kell kezelni. A garantált hozam a pénzügyekben nem létezik." }
+];
+
+let current = 0, score = 0, answered = false;
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('scenarioText').textContent = q.text;
+  document.getElementById('scoreLabel').textContent = (current + 1) + ' / ' + questions.length + '. kérdés';
+  document.getElementById('progressBar').style.width = ((current + 1) / questions.length * 100) + '%';
+  const c = document.getElementById('choicesContainer');
+  c.innerHTML = '';
+  q.choices.forEach((ch, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = ch;
+    btn.onclick = () => selectAnswer(i);
+    c.appendChild(btn);
+  });
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtn').className = 'next-btn';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.choice-btn');
+  const ok = q.correct.includes(idx);
+  btns[idx].classList.add(ok ? 'correct' : 'wrong');
+  q.correct.forEach(ci => { if (ci !== idx) btns[ci].classList.add('reveal'); });
+  btns.forEach(b => b.disabled = true);
+  if (ok) score++;
+  const fb = document.getElementById('feedback');
+  fb.textContent = (ok ? '✓ ' : '✗ ') + (ok ? q.good : q.bad);
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  document.getElementById('nextBtn').className = 'next-btn show';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    document.getElementById('quizScreen').style.display = 'none';
+    const rs = document.getElementById('resultScreen');
+    rs.className = 'result-screen show';
+    document.getElementById('scoreNum').textContent = score + '/' + questions.length;
+    const msgs = [
+      'Érdemes átnézni a modulanyagot még egyszer.',
+      'Jó alap, de néhány csapda még becsap.',
+      'Tudatosabban gondolkodsz a pénzügyekről, mint a legtöbben.',
+      'Kitűnő! Szinte minden csapdát felismertél.',
+      'Tökéletes — valóban tudatosan gondolkodsz.'
+    ];
+    document.getElementById('resultMsg').textContent = msgs[Math.min(score, 4)];
+  } else {
+    renderQuestion();
+  }
+}
+
+function restartQuiz() {
+  current = 0; score = 0; answered = false;
+  document.getElementById('quizScreen').style.display = '';
+  document.getElementById('resultScreen').className = 'result-screen';
+  renderQuestion();
+}
+
+function buildTorzitas() {
+  const grid = document.getElementById('torzitasGrid');
+  torzitasok.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'torzitas-card';
+    d.innerHTML = `<div class="torzitas-name">${t.name}</div><div class="torzitas-detail">${t.detail}</div>`;
+    d.onclick = () => d.classList.toggle('active');
+    grid.appendChild(d);
+  });
+}
+
+function updateMeters() {
+  const sliders = [
+    { id: 'fomo', label: 'FOMO' },
+    { id: 'loss', label: 'veszteségkerülés' },
+    { id: 'conf', label: 'túlzott önbizalom' },
+    { id: 'urg', label: 'sürgetés (piramisjáték-jel)' }
+  ];
+  let top = null;
+  sliders.forEach(s => {
+    const v = parseInt(document.getElementById(s.id + '-slider').value);
+    document.getElementById(s.id + '-val').textContent = v + ' / 10';
+    if (!top || v > top.v) top = { name: s.label, v };
+  });
+  const el = document.getElementById('meterResult');
+  if (top.v <= 3) {
+    el.innerHTML = 'Úgy tűnik, ez a döntés viszonylag tudatos volt — nem dominált erősen egyetlen torzítás sem.';
+  } else if (top.v <= 6) {
+    el.innerHTML = `A leghangsúlyosabb torzítás nálad a(z) <strong>${top.name}</strong> volt (${top.v}/10). Ez közepes hatású — érdemes tudatosan figyelni rá a következő döntésnél.`;
+  } else {
+    el.innerHTML = `Erős <strong>${top.name}</strong> (${top.v}/10) hatott a döntésedre. Ha felismered ezt, már felkészültebb vagy: legközelebb állj meg egy pillanatra, mielőtt lépnél.`;
+  }
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+buildTorzitas();
+renderQuestion();
+updateMeters();
+</script>
+</body>
+</html>
